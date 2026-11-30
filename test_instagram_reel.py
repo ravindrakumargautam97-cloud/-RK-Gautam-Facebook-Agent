@@ -107,8 +107,17 @@ def main():
 
     result = response.json()
 
-    if not response.ok or "error" in result:
-        raise RuntimeError("Instagram video upload failed")
+   if not response.ok or "error" in result:
+    error = result.get("error", {})
+
+    print("Upload HTTP Status:", response.status_code)
+    print("Instagram Error Code:", error.get("code"))
+    print("Instagram Error Subcode:", error.get("error_subcode"))
+    print("Instagram Error Message:", error.get("message"))
+    print("Upload Error Type:", error.get("type"))
+    print("Upload Error Title:", error.get("error_user_title"))
+
+    raise RuntimeError("Instagram video upload failed")
 
     print("Reel upload completed")
 
