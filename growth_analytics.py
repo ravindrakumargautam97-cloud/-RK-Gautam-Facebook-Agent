@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 
 # ==========================================
-# RK GAUTAM FACEBOOK GROWTH ANALYTICS V2
+# RK GAUTAM FACEBOOK GROWTH ANALYTICS V3
 # ==========================================
 
 API_VERSION = os.getenv(
@@ -50,15 +50,13 @@ POST_FILE = REPORT_DIR / "post_performance.csv"
 def facebook_get(endpoint, params=None):
 
     params = dict(params or {})
+    params["access_token"] = PAGE_TOKEN.strip()
 
     try:
 
         response = requests.get(
             f"{GRAPH_URL}/{endpoint}",
             params=params,
-            headers={
-                "Authorization": f"Bearer {PAGE_TOKEN}"
-            },
             timeout=60
         )
 
@@ -77,7 +75,7 @@ def facebook_get(endpoint, params=None):
         raise RuntimeError(
             f"Facebook API error: "
             f"{error.get('code', 'unknown')} - "
-            f"{error.get('message', 'Unknown error')}"
+            "Request rejected; check permissions and metric availability"
         )
 
     return result
@@ -110,13 +108,13 @@ def get_posts():
     params = {
         "fields": (
             "id,message,created_time,"
-            "permalink_url,"
+            "permalink_url,attachments{media_type,type},"
             "reactions.limit(0).summary(true),"
             "comments.limit(0).summary(true),"
             "shares"
         ),
         "since": int(since.timestamp()),
-        "limit": 100
+        "limit": 5
     }
 
     posts = []
@@ -161,6 +159,57 @@ def get_posts():
 # ANALYZE POSTS
 # ==========================================
 
+def content_type(post):
+    if "/reel/" in post.get("permalink_url", ""):
+        return "Reel"
+    types = {a.get("media_type") for a in post.get("attachments", {}).get("data", [])}
+    if "video" in types:
+        return "Video"
+    if "photo" in types:
+        return "Photo"
+    return "Other/Unknown"
+
+
+def get_daily_insights(metric):
+    now = datetime.now(IST)
+    try:
+        result = facebook_get(f"{PAGE_ID}/insights", {
+            "metric": metric, "period": "day",
+            "since": int((now - timedelta(days=7)).timestamp()),
+            "until": int(now.timestamp())
+        })
+        return {v["end_time"]: v["value"]
+                for item in result.get("data", [])
+                for v in item.get("values", [])
+                if isinstance(v.get("value"), (int, float)) and v.get("end_time")}
+    except RuntimeError:
+        print(f"Optional metric unavailable: {metric}")
+        return {}
+
+
+def insights_report(records):
+    views = get_daily_insights("page_media_view")
+    unique = get_daily_insights("page_total_media_view_unique")
+    lines = ["", "DAILY PAGE INSIGHTS (API period end)", "-" * 50]
+    with (REPORT_DIR / "daily_insights.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["period_end", "views", "unique_viewers"])
+        for day in sorted(views.keys() | unique.keys()):
+            writer.writerow([day, views.get(day, ""), unique.get(day, "")])
+            lines.append(f"{day}: Views {views.get(day, 'N/A')} | Unique viewers {unique.get(day, 'N/A')}")
+    lines.append(f"Total views across returned days: {sum(views.values()) if views else 'N/A'}")
+    lines.append("Daily unique viewers cannot be summed as distinct people.")
+    lines.extend(["", "CONTENT TYPE PERFORMANCE", "-" * 50])
+    for kind in ("Photo", "Reel", "Video", "Other/Unknown"):
+        group = [r for r in records if r["content_type"] == kind]
+        total = sum(r["engagement"] for r in group)
+        average = f"{total / len(group):.2f}" if group else "N/A"
+        lines.append(f"{kind}: {len(group)} posts | Engagement {total} | Average {average}")
+    lines.append("Reel watch time: N/A (not verified as available).")
+    lines.append("Page views are not attributed to individual posts.")
+    return lines
+
+
 def analyze_posts(posts):
 
     records = []
@@ -189,6 +238,7 @@ def analyze_posts(posts):
 
         records.append({
             "post_id": post.get("id", ""),
+            "content_type": content_type(post),
             "date": post.get("created_time", ""),
             "caption": post.get("message", ""),
             "reactions": reactions,
@@ -303,6 +353,7 @@ def save_post_report(records):
 
     columns = [
         "post_id",
+        "content_type",
         "date",
         "caption",
         "reactions",
@@ -477,6 +528,8 @@ def create_report(
             f"URL: {post['url']}"
         ])
 
+    report.extend(insights_report(records))
+
     report.extend([
         "",
         "AI GROWTH SUGGESTIONS",
@@ -500,7 +553,7 @@ def create_report(
     report.extend([
         "",
         "Note: Growth is net follower change.",
-        "Views and watch time are not measured.",
+        "Watch time is not measured; missing share counts are treated as zero.",
         "Suggestions are rule-based.",
         "=" * 50
     ])
@@ -522,7 +575,7 @@ def create_report(
 def main():
 
     print("=" * 50)
-    print("RK GAUTAM GROWTH ANALYTICS V2")
+    print("RK GAUTAM GROWTH ANALYTICS V3")
     print("=" * 50)
 
     if not PAGE_ID:
