@@ -1,4 +1,3 @@
-
 name: RK Gautam Daily AI Agent
 
 on:
@@ -199,11 +198,12 @@ jobs:
       # ======================================
 
       - name: Generate Smart Content
+        id: generate
         if: steps.preflight.outputs.proceed == 'true'
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           TEST_MODE: 'false'
-          MEDIA_SOURCE: 'pixabay'
+          MEDIA_SOURCE: 'local'
         run: python smart_agent.py
 
       # ======================================
@@ -211,6 +211,7 @@ jobs:
       # ======================================
 
       - name: Verify Generated Files
+        id: verify
         if: steps.preflight.outputs.proceed == 'true'
         run: |
           python - <<'PY'
@@ -297,6 +298,8 @@ jobs:
           FACEBOOK_RESULT: ${{ steps.facebook.outcome }}
           INSTAGRAM_RESULT: ${{ steps.instagram.outcome }}
           PREFLIGHT_RESULT: ${{ steps.preflight.outcome }}
+          GENERATE_RESULT: ${{ steps.generate.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
           BACKUP_RESULT: ${{ steps.backup.outcome }}
           PROCEED: ${{ steps.preflight.outputs.proceed }}
         run: |
@@ -306,6 +309,8 @@ jobs:
           facebook = os.getenv("FACEBOOK_RESULT", "")
           instagram = os.getenv("INSTAGRAM_RESULT", "")
           preflight = os.getenv("PREFLIGHT_RESULT", "")
+          generate = os.getenv("GENERATE_RESULT", "")
+          verify = os.getenv("VERIFY_RESULT", "")
           backup = os.getenv("BACKUP_RESULT", "")
           proceed = os.getenv("PROCEED", "")
 
@@ -315,12 +320,20 @@ jobs:
 
           print("Posting slot:", os.environ["POST_SLOT"])
           print("Preflight:", preflight)
+          print("Content generation:", generate)
+          print("File verification:", verify)
           print("Content backup:", backup)
           print("Facebook:", facebook)
           print("Instagram:", instagram)
 
           if preflight != "success":
               raise RuntimeError("Preflight failed")
+
+          if proceed == "true" and generate != "success":
+              raise RuntimeError("Content generation failed or skipped; check earlier steps")
+
+          if proceed == "true" and verify != "success":
+              raise RuntimeError("Generated file verification failed or skipped")
 
           if proceed == "true" and backup != "success":
               raise RuntimeError("Content backup failed")
