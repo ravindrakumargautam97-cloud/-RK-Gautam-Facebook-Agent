@@ -14,7 +14,7 @@ from PIL import Image, ImageOps
 
 
 # ==========================================
-# RK GAUTAM SMART MEDIA DOWNLOADER
+# RK GAUTAM GROWTH MEDIA DOWNLOADER V2
 # ==========================================
 
 BACKGROUND_DIR = Path("assets/backgrounds")
@@ -55,6 +55,49 @@ THEMES = {
         "moonlight lake",
     ],
 }
+
+VIDEO_THEMES = {
+    "morning": ["sunrise mountains", "walking sunrise", "morning forest"],
+    "afternoon": ["office workers", "office computer", "daily life", "commuting"],
+    "evening": ["sunset travel", "mountain road", "sunset lake"],
+    "night": ["moonlight lake", "night sky", "peaceful night"],
+}
+
+
+def validate_media(path, media_type):
+    if media_type == "photo":
+        with Image.open(path) as image:
+            image.load()
+            if min(image.size) < 480:
+                raise RuntimeError("Photo resolution too low")
+    else:
+        result = subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height:format=duration",
+            "-of", "json", str(path)
+        ], text=True, timeout=30)
+        data = json.loads(result)
+        streams = data.get("streams", [])
+        if not streams:
+            raise RuntimeError("Video stream missing")
+        stream = streams[0]
+        if min(stream.get("width", 0), stream.get("height", 0)) < 720:
+            raise RuntimeError("Video resolution too low")
+        duration = float(data.get("format", {}).get("duration", 0))
+        if not 3 <= duration < float("inf"):
+            raise RuntimeError("Invalid video duration")
+
+
+def video_variants(item, max_bytes):
+    variants = [v for v in item.get("videos", {}).values()
+                if isinstance(v, dict) and v.get("url")
+                and 0 < v.get("size", 0) <= max_bytes
+                and min(v.get("width", 0), v.get("height", 0)) >= 720]
+    return sorted(variants, key=lambda v: (
+        v["height"] > v["width"],
+        min(v["width"], v["height"]) >= 1080,
+        -v["size"]), reverse=True)
+
 
 LOCAL_THEMES = {
     "morning": "morning.jpg",
@@ -308,6 +351,7 @@ def local_media(
         )
 
     print("=" * 40)
+    validate_media(destination, media_type)
     print("LOCAL MEDIA SUCCESS")
     print("=" * 40)
 
@@ -459,7 +503,7 @@ def pixabay_media(
 
     rng = random.Random(seed)
 
-    queries = THEMES[theme].copy()
+    queries = (THEMES if media_type == "photo" else VIDEO_THEMES)[theme].copy()
 
     rng.shuffle(queries)
 
@@ -489,11 +533,11 @@ def pixabay_media(
             "safesearch": "true",
             "per_page": 50,
             "order": "popular",
-            "category": "nature",
         }
 
         if media_type == "photo":
 
+            params["category"] = "nature"
             params["image_type"] = "photo"
             params["min_width"] = 1080
 
@@ -510,6 +554,15 @@ def pixabay_media(
         hits = list(data.get("hits", []))
 
         rng.shuffle(hits)
+        if media_type == "video":
+            def preference(item):
+                variants = video_variants(item, max_bytes)
+                if not variants:
+                    return (False, False)
+                v = variants[0]
+                return (v["height"] > v["width"],
+                        min(v["width"], v["height"]) >= 1080)
+            hits.sort(key=preference, reverse=True)
 
         for item in hits:
 
@@ -525,15 +578,10 @@ def pixabay_media(
 
             else:
 
-                medium = item.get(
-                    "videos", {}
-                ).get("medium", {})
-
-                if medium.get("size", 0) > max_bytes:
-
+                variants = video_variants(item, max_bytes)
+                if not variants:
                     continue
-
-                url = medium.get("url")
+                url = variants[0]["url"]
 
             if not url:
 
@@ -611,10 +659,12 @@ def pixabay_media(
                         "Empty media file"
                     )
 
+                validate_media(temporary, media_type)
                 temporary.replace(destination)
 
             except (
                 requests.RequestException,
+                subprocess.SubprocessError,
                 RuntimeError,
                 ValueError,
                 OSError
@@ -663,6 +713,7 @@ def download_media(
 
         raise ValueError("Invalid media type")
 
+    print("GROWTH MEDIA DOWNLOADER V2")
     print("Selected media source:", MEDIA_SOURCE)
 
     if MEDIA_SOURCE == "local":
