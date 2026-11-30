@@ -31,9 +31,19 @@ jobs:
   daily-content:
     if: vars.ENABLE_LIVE_POSTING == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+
+    env:
+      POST_SLOT: ${{ inputs.post_slot }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPOSITORY: ${{ github.repository }}
 
     steps:
+
+      # ======================================
+      # CHECKOUT AND SETUP
+      # ======================================
+
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -47,20 +57,27 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install Pillow edge-tts requests
 
+      # ======================================
+      # PLATFORM DUPLICATE PROTECTION
+      # ======================================
+
       - name: Check Posting Time and Duplicate
         id: preflight
         env:
-          POST_SLOT: ${{ inputs.post_slot }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
+          ENABLE_INSTAGRAM: ${{ vars.ENABLE_INSTAGRAM_POSTING }}
         run: |
           python - <<'PY'
           import os
+
           from daily_post import (
               SLOTS,
               now_ist,
               validate_time,
-              read_history,
+              read_history as read_facebook_history,
+          )
+
+          from instagram_daily_post import (
+              read_history as read_instagram_history,
           )
 
           slot = os.environ["POST_SLOT"]
@@ -76,19 +93,65 @@ jobs:
               + slot.replace(":", "-")
           )
 
-          history, sha = read_history()
+          facebook_history, _ = read_facebook_history()
 
-          proceed = post_id not in history
+          instagram_enabled = (
+              os.getenv("ENABLE_INSTAGRAM", "").lower()
+              == "true"
+          )
+
+          instagram_history = {}
+
+          if instagram_enabled:
+              instagram_history, _ = read_instagram_history()
+
+          facebook_exists = post_id in facebook_history
+          instagram_exists = post_id in instagram_history
+
+          facebook = not facebook_exists
+
+          instagram = (
+              instagram_enabled
+              and not instagram_exists
+          )
+
+          proceed = facebook or instagram
+
+          # Never regenerate different content for a
+          # partially completed slot.
+
+          recovery_required = (
+              instagram_enabled
+              and proceed
+              and (facebook_exists or instagram_exists)
+          )
+
+          if recovery_required:
+              print("Partial posting detected")
+              print("Original artifact recovery required")
+              raise RuntimeError(
+                  "Use original content for recovery"
+              )
+
+          print("Post ID:", post_id)
+          print("Facebook required:", facebook)
+          print("Instagram enabled:", instagram_enabled)
+          print("Instagram required:", instagram)
+          print("Generate content:", proceed)
 
           if not proceed:
-              print("Post already recorded:", post_id)
-              print("Skipping duplicate")
-          else:
-              print("Preflight check passed:", post_id)
+              print("Duplicate posting blocked")
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"facebook={str(facebook).lower()}\n")
+              f.write(f"instagram={str(instagram).lower()}\n")
               f.write(f"proceed={str(proceed).lower()}\n")
+
           PY
+
+      # ======================================
+      # PIXABAY CACHE
+      # ======================================
 
       - name: Restore Pixabay API Cache
         if: steps.preflight.outputs.proceed == 'true'
@@ -99,11 +162,19 @@ jobs:
           restore-keys: |
             pixabay-v1-
 
+      # ======================================
+      # INSTALL MEDIA TOOLS
+      # ======================================
+
       - name: Install FFmpeg and Fonts
         if: steps.preflight.outputs.proceed == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+
+      # ======================================
+      # VERIFY ALL PYTHON MODULES
+      # ======================================
 
       - name: Check Python Modules
         if: steps.preflight.outputs.proceed == 'true'
@@ -117,21 +188,30 @@ jobs:
           python -m py_compile content_history.py
           python -m py_compile daily_post.py
           python -m py_compile facebook_post.py
+          python -m py_compile instagram_image_host.py
+          python -m py_compile instagram_media_publisher.py
+          python -m py_compile instagram_daily_post.py
+
+          echo "ALL PYTHON MODULES VERIFIED"
+
+      # ======================================
+      # GENERATE SMART CONTENT
+      # ======================================
 
       - name: Generate Smart Content
         if: steps.preflight.outputs.proceed == 'true'
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          POST_SLOT: ${{ inputs.post_slot }}
           TEST_MODE: 'false'
+          MEDIA_SOURCE: 'pixabay'
         run: python smart_agent.py
+
+      # ======================================
+      # VERIFY GENERATED FILES
+      # ======================================
 
       - name: Verify Generated Files
         if: steps.preflight.outputs.proceed == 'true'
-        env:
-          POST_SLOT: ${{ inputs.post_slot }}
         run: |
           python - <<'PY'
           import os
@@ -139,6 +219,7 @@ jobs:
           from daily_post import SLOTS
 
           slot = os.environ["POST_SLOT"]
+
           kind, number = SLOTS[slot]
 
           if kind == "photo":
@@ -149,6 +230,7 @@ jobs:
           caption = f"caption_{number}.txt"
 
           for filename in (media, caption):
+
               path = Path("output") / filename
 
               if not path.is_file():
@@ -160,24 +242,100 @@ jobs:
               print("Ready:", path)
 
           print("ALL REQUIRED FILES VERIFIED")
+
           PY
 
-      - name: Publish Scheduled Item
-        if: steps.preflight.outputs.proceed == 'true'
-        env:
-          POST_SLOT: ${{ inputs.post_slot }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
-          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
-          DRY_RUN: 'false'
-        run: python daily_post.py
+      # ======================================
+      # BACKUP ORIGINAL CONTENT BEFORE POSTING
+      # ======================================
 
-      - name: Save Generated Content
-        if: always() && steps.preflight.outputs.proceed == 'true'
+      - name: Backup Original Content
+        id: backup
+        if: steps.preflight.outputs.proceed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: rk-gautam-content-${{ github.run_id }}-${{ github.run_attempt }}
           path: output/
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error
+
+      # ======================================
+      # FACEBOOK AUTOMATIC POSTING
+      # ======================================
+
+      - name: Publish to Facebook
+        id: facebook
+        if: steps.backup.outcome == 'success' && steps.preflight.outputs.facebook == 'true'
+        continue-on-error: true
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          DRY_RUN: 'false'
+        run: python daily_post.py
+
+      # ======================================
+      # INSTAGRAM AUTOMATIC POSTING
+      # ======================================
+
+      - name: Publish to Instagram
+        id: instagram
+        if: steps.backup.outcome == 'success' && steps.preflight.outputs.instagram == 'true'
+        continue-on-error: true
+        env:
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          DRY_RUN: 'false'
+        run: python instagram_daily_post.py
+
+      # ======================================
+      # FINAL POSTING REPORT
+      # ======================================
+
+      - name: Final Posting Report
+        if: always()
+        env:
+          FACEBOOK_RESULT: ${{ steps.facebook.outcome }}
+          INSTAGRAM_RESULT: ${{ steps.instagram.outcome }}
+          PREFLIGHT_RESULT: ${{ steps.preflight.outcome }}
+          BACKUP_RESULT: ${{ steps.backup.outcome }}
+          PROCEED: ${{ steps.preflight.outputs.proceed }}
+        run: |
+          python - <<'PY'
+          import os
+
+          facebook = os.getenv("FACEBOOK_RESULT", "")
+          instagram = os.getenv("INSTAGRAM_RESULT", "")
+          preflight = os.getenv("PREFLIGHT_RESULT", "")
+          backup = os.getenv("BACKUP_RESULT", "")
+          proceed = os.getenv("PROCEED", "")
+
+          print("=" * 50)
+          print("RK GAUTAM SOCIAL MEDIA AI AGENT")
+          print("=" * 50)
+
+          print("Posting slot:", os.environ["POST_SLOT"])
+          print("Preflight:", preflight)
+          print("Content backup:", backup)
+          print("Facebook:", facebook)
+          print("Instagram:", instagram)
+
+          if preflight != "success":
+              raise RuntimeError("Preflight failed")
+
+          if proceed == "true" and backup != "success":
+              raise RuntimeError("Content backup failed")
+
+          if facebook == "failure" or instagram == "failure":
+              print("Original content saved for recovery")
+              raise RuntimeError(
+                  "One or more platforms failed"
+              )
+
+          if proceed == "false":
+              print("No new posting required")
+          else:
+              print("Requested publishing steps completed")
+
+          print("=" * 50)
+
+          PY
