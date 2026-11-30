@@ -1,0 +1,69 @@
+
+name: RK Gautam Growth Analytics
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily 10:00 PM IST
+    - cron: '30 16 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: growth-analytics
+  cancel-in-progress: false
+
+jobs:
+  growth-analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install requests
+
+      - name: Run Growth Analytics
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+        run: |
+          python growth_analytics.py
+
+      - name: Upload Analytics Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: facebook-growth-analytics
+          path: analytics/
+          retention-days: 30
+
+      - name: Save Daily Analytics History
+        run: |
+          git config user.name "RK Growth Analytics Bot"
+          git config user.email "analytics-bot@users.noreply.github.com"
+
+          git add -f analytics/growth_history.csv
+
+          if git diff --cached --quiet; then
+            echo "No analytics changes"
+          else
+            git commit -m "Update daily follower analytics"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Display Growth Report
+        run: |
+          cat analytics/growth_report.txt
