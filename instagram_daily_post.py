@@ -65,6 +65,7 @@ def read_history():
     history = json.loads(content)
 
     if not isinstance(history, dict):
+
         raise RuntimeError(
             "Invalid Instagram posting history"
         )
@@ -102,6 +103,7 @@ def update_status(post_id, status, result=None):
     history, sha = read_history()
 
     if post_id not in history:
+
         raise RuntimeError(
             "Instagram reservation missing"
         )
@@ -143,10 +145,11 @@ def main():
     dry_run = (
         os.getenv(
             "DRY_RUN", "true"
-        ).strip().lower() == "true"
+        ).strip().lower() != "false"
     )
 
     if slot not in SLOTS:
+
         raise RuntimeError(
             f"Invalid posting slot: {slot}"
         )
@@ -165,12 +168,18 @@ def main():
         OUTPUT / f"caption_{number}.txt"
     )
 
+    # ======================================
+    # VERIFY GENERATED CONTENT
+    # ======================================
+
     for path in (media, caption_file):
 
         if not path.is_file():
+
             raise FileNotFoundError(path)
 
         if path.stat().st_size == 0:
+
             raise RuntimeError(
                 f"Empty file: {path}"
             )
@@ -180,6 +189,7 @@ def main():
     ).strip()
 
     if not caption:
+
         raise RuntimeError(
             "Instagram caption is empty"
         )
@@ -219,6 +229,7 @@ def main():
     for name in required:
 
         if not os.getenv(name):
+
             raise RuntimeError(
                 f"Missing configuration: {name}"
             )
@@ -227,7 +238,9 @@ def main():
     # VALIDATE POSTING TIME
     # ======================================
 
-    current = validate_time(slot)
+    validate_time(slot)
+
+    current = now_ist()
 
     today = current.strftime("%Y-%m-%d")
 
@@ -307,21 +320,25 @@ def main():
             )
 
         if not isinstance(result, dict):
+
             raise RuntimeError(
                 "Invalid Instagram result"
             )
 
         if not result.get("instagram_id"):
+
             raise RuntimeError(
                 "Instagram Media ID missing"
             )
 
         if not result.get("container_id"):
+
             raise RuntimeError(
                 "Instagram Container ID missing"
             )
 
         if result.get("status") != "published":
+
             raise RuntimeError(
                 "Instagram publishing not confirmed"
             )
