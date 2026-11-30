@@ -1,0 +1,35 @@
+name: RK Gautam Instagram Photo Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-photo-test
+  cancel-in-progress: false
+
+jobs:
+  instagram-photo-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        run: python -m pip install requests
+
+      - name: Publish Instagram Test Photo
+        env:
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_TEST_IMAGE_URL: ${{ secrets.INSTAGRAM_TEST_IMAGE_URL }}
+        run: python test_instagram_photo.py
