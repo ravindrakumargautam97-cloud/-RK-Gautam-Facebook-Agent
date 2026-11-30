@@ -1,3 +1,4 @@
+
 import os
 import time
 from pathlib import Path
@@ -16,6 +17,26 @@ VIDEO = Path(os.getenv(
 
 CAPTION = Path("output/caption_1.txt")
 
+def safe_text(value):
+    return str(value).replace(TOKEN, "[REDACTED]") if TOKEN else str(value)
+
+def check_response(response):
+
+    try:
+        result = response.json()
+    except ValueError:
+        print("HTTP Status:", response.status_code)
+        print("Response:", safe_text(response.text[:1500]))
+        raise RuntimeError("Invalid API response") from None
+
+    if not response.ok or "error" in result or result.get("success") is False:
+
+        print("HTTP Status:", response.status_code)
+        print("API Response:", safe_text(result))
+
+        raise RuntimeError("Instagram API request failed")
+
+    return result
 
 def api_request(method, endpoint, params):
 
@@ -27,19 +48,12 @@ def api_request(method, endpoint, params):
             data=params if method == "POST" else None,
             timeout=60
         )
-    except requests.RequestException:
+
+    except requests.RequestException as error:
+        print("Network Error Type:", type(error).__name__)
         raise RuntimeError("Instagram network error") from None
 
-    data = response.json()
-
-    if not response.ok or "error" in data:
-        error = data.get("error", {})
-        raise RuntimeError(
-            f"Instagram API Error: {error.get('code')}"
-        )
-
-    return data
-
+    return check_response(response)
 
 def main():
 
@@ -53,14 +67,24 @@ def main():
     if not VIDEO.is_file():
         raise FileNotFoundError(VIDEO)
 
-    if VIDEO.stat().st_size == 0:
+    file_size = VIDEO.stat().st_size
+
+    if file_size == 0:
         raise RuntimeError("Video file is empty")
 
-    caption = CAPTION.read_text(
-        encoding="utf-8"
-    ).strip()
+    print("Video File:", VIDEO)
+    print("Video Size:", file_size, "bytes")
+    print("Video Size MB:", round(file_size / 1048576, 2))
 
-    # STEP 1: Create Reel container
+    caption = (
+        CAPTION.read_text(encoding="utf-8").strip()
+        if CAPTION.is_file()
+        else "Stay positive and keep moving forward."
+    )
+
+    # STEP 1: Create Reel Container
+
+    print("STEP 1: Creating Reel Container")
 
     result = api_request(
         "POST",
@@ -85,70 +109,83 @@ def main():
     ):
         raise RuntimeError("Unexpected upload URL")
 
-    print("Reel container created:", container_id)
+    print("Reel Container Created:", container_id)
 
-    # STEP 2: Upload local MP4
+    # STEP 2: Upload Local Video
+
+    print("STEP 2: Uploading Video")
 
     with VIDEO.open("rb") as video:
+
         try:
             response = requests.post(
                 upload_url,
                 headers={
                     "Authorization": f"OAuth {TOKEN}",
                     "offset": "0",
-                    "file_size": str(VIDEO.stat().st_size),
+                    "file_size": str(file_size),
                     "Content-Type": "application/octet-stream"
                 },
                 data=video,
-                timeout=600
+                timeout=600,
+                allow_redirects=False
             )
-        except requests.RequestException:
-            raise RuntimeError("Video upload failed") from None
 
-    result = response.json()
-
-   if not response.ok or "error" in result:
-    error = result.get("error", {})
+        except requests.RequestException as error:
+            print("Upload Error Type:", type(error).__name__)
+            raise RuntimeError("Video upload network error") from None
 
     print("Upload HTTP Status:", response.status_code)
-    print("Instagram Error Code:", error.get("code"))
-    print("Instagram Error Subcode:", error.get("error_subcode"))
-    print("Instagram Error Message:", error.get("message"))
-    print("Upload Error Type:", error.get("type"))
-    print("Upload Error Title:", error.get("error_user_title"))
+    print("Upload Response:", safe_text(response.text[:2000]))
 
-    raise RuntimeError("Instagram video upload failed")
+    if not 200 <= response.status_code < 300:
+        raise RuntimeError("Instagram video upload failed")
 
-    print("Reel upload completed")
+    result = check_response(response)
 
-    # STEP 3: Wait for processing
+    print("Reel Upload Completed")
 
-    for attempt in range(10):
+    # STEP 3: Wait for Processing
+
+    print("STEP 3: Checking Reel Status")
+
+    for attempt in range(20):
 
         result = api_request(
             "GET",
             container_id,
             {
-                "fields": "status_code",
+                "fields": "status_code,status",
                 "access_token": TOKEN
             }
         )
 
         status = result.get("status_code")
-        print("Reel status:", status)
+
+        print(
+            f"Attempt {attempt + 1}/20:",
+            status
+        )
 
         if status == "FINISHED":
             break
 
-        if status in ("ERROR", "EXPIRED", "PUBLISHED"):
+        if status == "PUBLISHED":
+            print("Reel Already Published")
+            return
+
+        if status in ("ERROR", "EXPIRED"):
+            print("Processing Response:", safe_text(result))
             raise RuntimeError(f"Reel status: {status}")
 
-        time.sleep(60)
+        time.sleep(30)
 
     else:
         raise RuntimeError("Reel processing timeout")
 
     # STEP 4: Publish Reel
+
+    print("STEP 4: Publishing Instagram Reel")
 
     result = api_request(
         "POST",
@@ -162,10 +199,10 @@ def main():
     if not result.get("id"):
         raise RuntimeError("Publishing ID missing")
 
+    print("=" * 50)
     print("INSTAGRAM REEL PUBLISH SUCCESS")
     print("Media ID:", result["id"])
     print("=" * 50)
-
 
 if __name__ == "__main__":
     main()
