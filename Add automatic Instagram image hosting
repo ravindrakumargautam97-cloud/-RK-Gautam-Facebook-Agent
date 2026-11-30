@@ -1,0 +1,84 @@
+
+name: Test Instagram Image Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rk-gautam-facebook-agent
+  cancel-in-progress: false
+
+jobs:
+  test-image-hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python Packages
+        run: |
+          python -m pip install Pillow requests
+
+      - name: Check Python Code
+        run: |
+          python -m py_compile instagram_image_host.py
+
+      - name: Generate Test Photo
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from PIL import Image, ImageDraw
+
+          Path("output").mkdir(exist_ok=True)
+
+          image = Image.new(
+              "RGB",
+              (1080, 1350),
+              "#17365D"
+          )
+
+          draw = ImageDraw.Draw(image)
+
+          draw.text(
+              (100, 500),
+              "RK GAUTAM DIGITAL WORLD",
+              fill="white",
+              font_size=45
+          )
+
+          draw.text(
+              (100, 600),
+              "Instagram Image Hosting Test",
+              fill="white",
+              font_size=35
+          )
+
+          draw.text(
+              (100, 700),
+              datetime.now(timezone.utc).isoformat(),
+              fill="white",
+              font_size=25
+          )
+
+          image.save("output/post_1.png")
+
+          print("TEST PHOTO GENERATED")
+          PY
+
+      - name: Test Instagram Image Hosting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          INSTAGRAM_IMAGE_PATH: output/post_1.png
+        run: python instagram_image_host.py
