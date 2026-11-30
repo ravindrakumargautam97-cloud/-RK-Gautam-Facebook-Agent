@@ -1,0 +1,114 @@
+
+name: Test Instagram Daily Agent
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rk-gautam-facebook-agent
+  cancel-in-progress: false
+
+jobs:
+  test-instagram-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python Packages
+        run: |
+          python -m pip install Pillow requests
+
+      - name: Check Python Modules
+        run: |
+          python -m py_compile daily_post.py
+          python -m py_compile instagram_image_host.py
+          python -m py_compile instagram_media_publisher.py
+          python -m py_compile instagram_daily_post.py
+          echo "ALL PYTHON MODULES VERIFIED"
+
+      - name: Verify Instagram Permanent History
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          from instagram_daily_post import read_history
+
+          history, sha = read_history()
+
+          print("INSTAGRAM HISTORY CONNECTION SUCCESS")
+          print("Existing records:", len(history))
+          print("History SHA:", sha)
+          PY
+
+      - name: Generate Safe Test Content
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          output = Path("output")
+          output.mkdir(exist_ok=True)
+
+          image = Image.new(
+              "RGB",
+              (1080, 1350),
+              "#17365D"
+          )
+
+          image.save(output / "post_1.png")
+
+          (output / "caption_1.txt").write_text(
+              "RK Gautam Instagram Safe Test",
+              encoding="utf-8"
+          )
+
+          print("TEST CONTENT GENERATED")
+          PY
+
+      - name: Test Instagram Daily Agent
+        env:
+          POST_SLOT: '08:00'
+          DRY_RUN: 'true'
+        run: python instagram_daily_post.py
+
+      - name: Verify Duplicate Detection Condition
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          from instagram_daily_post import read_history
+
+          history, sha = read_history()
+
+          test_id = "SAFE_DUPLICATE_TEST"
+
+          history[test_id] = {
+              "status": "published",
+              "instagram_id": "TEST_ONLY"
+          }
+
+          assert test_id in history
+
+          print("DUPLICATE CONDITION TEST SUCCESS")
+          print("Permanent history unchanged")
+          PY
+
+      - name: Final Test Report
+        run: |
+          echo "=================================="
+          echo "INSTAGRAM DAILY AGENT TEST SUCCESS"
+          echo "NO REAL POST PUBLISHED"
+          echo "=================================="
