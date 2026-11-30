@@ -9,20 +9,22 @@ import requests
 API_VERSION = "v27.0"
 GRAPH_URL = f"https://graph.facebook.com/{API_VERSION}"
 
-INSTAGRAM_ID = os.getenv("INSTAGRAM_ACCOUNT_ID", "").strip()
-TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "").strip()
+INSTAGRAM_ID = os.getenv(
+    "INSTAGRAM_ACCOUNT_ID", ""
+).strip()
 
-VIDEO = Path(os.getenv(
-    "INSTAGRAM_TEST_VIDEO", "output/reel_1.mp4"
-))
+TOKEN = os.getenv(
+    "INSTAGRAM_ACCESS_TOKEN", ""
+).strip()
 
-FIXED_VIDEO = Path("output/instagram_ready.mp4")
-CAPTION = Path("output/caption_1.txt")
+VIDEO = Path("output/instagram_diagnostic.mp4")
 
 
 def safe_text(value):
     text = str(value)
-    return text.replace(TOKEN, "[REDACTED]") if TOKEN else text
+    return text.replace(
+        TOKEN, "[REDACTED]"
+    ) if TOKEN else text
 
 
 def api_request(method, endpoint, params):
@@ -35,100 +37,131 @@ def api_request(method, endpoint, params):
             data=params if method == "POST" else None,
             timeout=60
         )
+
     except requests.RequestException:
-        raise RuntimeError("Instagram network error") from None
+        raise RuntimeError(
+            "Instagram network error"
+        ) from None
 
     try:
         result = response.json()
     except ValueError:
-        raise RuntimeError("Invalid API response") from None
+        raise RuntimeError(
+            "Invalid API response"
+        ) from None
 
     if not response.ok or "error" in result:
         print("HTTP Status:", response.status_code)
         print("API Error:", safe_text(result))
-        raise RuntimeError("Instagram API request failed")
+        raise RuntimeError("Instagram API failed")
 
     return result
 
 
-def prepare_video():
+def create_test_video():
 
-    print("STEP 0: Preparing Instagram Video")
+    print("STEP 1: Creating Diagnostic Video")
 
     if not shutil.which("ffmpeg"):
-        raise RuntimeError("FFmpeg is not installed")
+        raise RuntimeError("FFmpeg not installed")
 
-    FIXED_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+    VIDEO.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     command = [
         "ffmpeg",
         "-y",
-        "-i", str(VIDEO),
-        "-map", "0:v:0",
-        "-map", "0:a:0?",
-        "-vf",
-        "scale=1080:1920:force_original_aspect_ratio=decrease,"
-        "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1",
+        "-hide_banner",
+        "-loglevel", "error",
+
+        "-f", "lavfi",
+        "-i", "testsrc2=size=720x1280:rate=30",
+
+        "-f", "lavfi",
+        "-i", "sine=frequency=440:sample_rate=48000",
+
+        "-t", "10",
+
         "-c:v", "libx264",
-        "-preset", "fast",
-        "-profile:v", "high",
-        "-level:v", "4.1",
+        "-profile:v", "main",
+        "-level:v", "3.1",
         "-pix_fmt", "yuv420p",
-        "-r", "30",
-        "-crf", "23",
-        "-maxrate", "8M",
-        "-bufsize", "16M",
+        "-preset", "fast",
+
+        "-b:v", "1500k",
+        "-maxrate", "2000k",
+        "-bufsize", "4000k",
+
+        "-g", "60",
+        "-bf", "0",
+
         "-c:a", "aac",
         "-b:a", "128k",
         "-ar", "48000",
         "-ac", "2",
+
         "-movflags", "+faststart",
-        str(FIXED_VIDEO)
+        "-shortest",
+
+        str(VIDEO)
     ]
 
     subprocess.run(command, check=True)
 
-    if not FIXED_VIDEO.is_file():
-        raise RuntimeError("Video conversion failed")
+    if not VIDEO.is_file():
+        raise RuntimeError("Video creation failed")
 
-    print("Video Conversion SUCCESS")
+    print("Test Video Created SUCCESS")
+    print("Video File:", VIDEO)
+    print("Video Size:", VIDEO.stat().st_size)
 
-    return FIXED_VIDEO
+    if shutil.which("ffprobe"):
+        subprocess.run([
+            "ffprobe",
+            "-v", "error",
+            "-show_streams",
+            "-show_format",
+            str(VIDEO)
+        ], check=True)
+
+
+def check_container(container_id):
+
+    return api_request(
+        "GET",
+        container_id,
+        {
+            "fields": "status_code,status",
+            "access_token": TOKEN
+        }
+    )
 
 
 def main():
 
     print("=" * 50)
-    print("RK GAUTAM INSTAGRAM REEL TEST")
+    print("RK GAUTAM INSTAGRAM DIAGNOSTIC")
+    print("PUBLISHING DISABLED")
     print("=" * 50)
 
     if not INSTAGRAM_ID or not TOKEN:
-        raise RuntimeError("Instagram credentials missing")
+        raise RuntimeError(
+            "Instagram credentials missing"
+        )
 
-    if not VIDEO.is_file():
-        raise FileNotFoundError(VIDEO)
+    create_test_video()
 
-    video = prepare_video()
-
-    video_bytes = video.read_bytes()
+    video_bytes = VIDEO.read_bytes()
     file_size = len(video_bytes)
 
     if not file_size:
-        raise RuntimeError("Video file is empty")
+        raise RuntimeError("Empty video file")
 
-    print("Video File:", video)
-    print("Video Size:", file_size)
-    print("Video Size MB:", round(file_size / 1048576, 2))
+    # STEP 2: Create Reel Container
 
-    caption = (
-        CAPTION.read_text(encoding="utf-8").strip()
-        if CAPTION.is_file()
-        else "Stay positive and keep moving forward."
-    )
-
-    # STEP 1: Create Container
-
-    print("STEP 1: Creating Reel Container")
+    print("STEP 2: Creating Reel Container")
 
     result = api_request(
         "POST",
@@ -136,8 +169,6 @@ def main():
         {
             "media_type": "REELS",
             "upload_type": "resumable",
-            "caption": caption,
-            "share_to_feed": "true",
             "access_token": TOKEN
         }
     )
@@ -148,113 +179,83 @@ def main():
     if not upload_url.startswith(
         "https://rupload.facebook.com/"
     ):
-        raise RuntimeError("Invalid Instagram upload URL")
+        raise RuntimeError("Invalid Upload URL")
 
-    print("Reel Container Created:", container_id)
+    print("Container ID:", container_id)
+    print("Container Creation SUCCESS")
 
-    # STEP 2: Upload Video
+    # STEP 3: Upload Video
 
-    print("STEP 2: Uploading Video")
+    print("STEP 3: Uploading Diagnostic Video")
+
+    headers = {
+        "Authorization": f"OAuth {TOKEN}",
+        "offset": "0",
+        "file_size": str(file_size)
+    }
 
     try:
         response = requests.post(
             upload_url,
-            headers={
-                "Authorization": f"OAuth {TOKEN}",
-                "offset": "0",
-                "file_size": str(file_size),
-                "Content-Length": str(file_size),
-                "Content-Type": "application/octet-stream"
-            },
+            headers=headers,
             data=video_bytes,
-            timeout=600,
+            timeout=300,
             allow_redirects=False
         )
+
     except requests.RequestException:
-        raise RuntimeError("Video upload network error") from None
+        raise RuntimeError(
+            "Upload network error"
+        ) from None
 
     print("Upload HTTP Status:", response.status_code)
-    print("Upload Response:", safe_text(response.text[:2000]))
+    print("Upload Response:", safe_text(response.text))
 
-    if not response.ok:
+    upload_ok = response.ok
 
-        try:
-            status = api_request(
-                "GET",
-                container_id,
-                {
-                    "fields": "status_code,status",
-                    "access_token": TOKEN
-                }
-            )
-            print("Container Details:", safe_text(status))
-        except RuntimeError:
-            print("Container details unavailable")
+    # STEP 4: Check Processing Status
 
-        raise RuntimeError("Instagram video upload failed")
+    print("STEP 4: Checking Container Status")
 
-    if response.json().get("success") is not True:
-        raise RuntimeError("Upload not confirmed")
+    for attempt in range(10):
 
-    print("Reel Upload SUCCESS")
-
-    # STEP 3: Processing Status
-
-    print("STEP 3: Checking Reel Status")
-
-    for attempt in range(20):
-
-        result = api_request(
-            "GET",
-            container_id,
-            {
-                "fields": "status_code,status",
-                "access_token": TOKEN
-            }
-        )
+        result = check_container(container_id)
 
         status = result.get("status_code")
 
-        print(f"Attempt {attempt + 1}/20:", status)
+        print(
+            f"Attempt {attempt + 1}/10:",
+            safe_text(result)
+        )
 
         if status == "FINISHED":
-            break
 
-        if status == "PUBLISHED":
-            print("Reel Already Published")
+            print("=" * 50)
+            print("INSTAGRAM DIAGNOSTIC SUCCESS")
+            print("Video Processing SUCCESS")
+            print("No Reel Published")
+            print("=" * 50)
+
             return
 
         if status in ("ERROR", "EXPIRED"):
-            print("Processing Details:", safe_text(result))
-            raise RuntimeError(f"Reel status: {status}")
 
-        time.sleep(30)
+            raise RuntimeError(
+                f"Instagram Processing Failed: "
+                f"{safe_text(result)}"
+            )
 
-    else:
-        raise RuntimeError("Reel processing timeout")
+        if attempt < 9:
+            time.sleep(30)
 
-    # STEP 4: Publish Reel
+    if not upload_ok:
+        raise RuntimeError(
+            "Upload failed and processing not confirmed"
+        )
 
-    print("STEP 4: Publishing Reel")
-
-    result = api_request(
-        "POST",
-        f"{INSTAGRAM_ID}/media_publish",
-        {
-            "creation_id": container_id,
-            "access_token": TOKEN
-        }
+    raise RuntimeError(
+        "Instagram processing timeout"
     )
-
-    media_id = result.get("id")
-
-    if not media_id:
-        raise RuntimeError("Publishing ID missing")
-
-    print("=" * 50)
-    print("INSTAGRAM REEL PUBLISH SUCCESS")
-    print("Media ID:", media_id)
-    print("=" * 50)
 
 
 if __name__ == "__main__":
