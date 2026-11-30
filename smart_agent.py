@@ -13,6 +13,7 @@ from design_generator import (
     create_photo,
     create_reel,
     get_duration,
+    MIN_DURATION,
 )
 
 from content_history import (
@@ -26,8 +27,12 @@ from content_history import (
 
 
 # ==========================================
-# RK GAUTAM SMART AI AGENT
+# RK GAUTAM GROWTH AI AGENT V2
 # ==========================================
+
+AGENT_VERSION = "2.0"
+
+PAGE_NAME = "RK Gautam Digital World"
 
 OUTPUT = Path("output")
 WORK = Path("work")
@@ -57,6 +62,33 @@ SLOTS = {
 
     "19:30": ("night", "photo", 4),
     "21:00": ("night", "reel", 4),
+}
+
+
+# ==========================================
+# GROWTH CONTENT STRATEGY
+# ==========================================
+
+GROWTH_STRATEGY = {
+    "morning": {
+        "photo": "Morning positivity",
+        "reel": "Motivational story",
+    },
+
+    "afternoon": {
+        "photo": "Daily motivation",
+        "reel": "Daily life comedy",
+    },
+
+    "evening": {
+        "photo": "Evening positivity",
+        "reel": "Life lessons",
+    },
+
+    "night": {
+        "photo": "Peaceful night",
+        "reel": "Emotional story",
+    },
 }
 
 
@@ -94,7 +126,56 @@ def generate_media_credit(media):
 
 
 # ==========================================
-# MAIN SMART AGENT
+# FILE VALIDATION
+# ==========================================
+
+def validate_file(path):
+
+    path = Path(path)
+
+    if not path.is_file():
+
+        raise RuntimeError(
+            f"Missing file: {path}"
+        )
+
+    if path.stat().st_size == 0:
+
+        raise RuntimeError(
+            f"Empty file: {path}"
+        )
+
+    print(
+        "Verified:",
+        path,
+        "Size:",
+        path.stat().st_size,
+        "bytes"
+    )
+
+
+# ==========================================
+# GROWTH CAPTION
+# ==========================================
+
+def generate_growth_caption(quote, media):
+
+    caption = quote["caption"].strip()
+
+    if PAGE_NAME.lower() not in caption.lower():
+
+        caption += (
+            "\n\n"
+            f"Follow: {PAGE_NAME}"
+        )
+
+    caption += generate_media_credit(media)
+
+    return caption
+
+
+# ==========================================
+# MAIN GROWTH AGENT
 # ==========================================
 
 async def main():
@@ -104,8 +185,9 @@ async def main():
     ).strip()
 
     test_mode = (
-        os.getenv("TEST_MODE", "true").lower()
-        == "true"
+        os.getenv(
+            "TEST_MODE", "true"
+        ).strip().lower() == "true"
     )
 
     if slot not in SLOTS:
@@ -124,15 +206,21 @@ async def main():
 
     theme, kind, number = SLOTS[slot]
 
-    print("=" * 45)
-    print("RK GAUTAM SMART AI AGENT")
-    print("=" * 45)
+    strategy = GROWTH_STRATEGY[theme][kind]
 
+    print("=" * 50)
+    print("RK GAUTAM GROWTH AI AGENT V2")
+    print("=" * 50)
+
+    print("Version:", AGENT_VERSION)
+    print("Page:", PAGE_NAME)
     print("Slot:", slot)
     print("Theme:", theme)
     print("Content:", kind)
+    print("Growth strategy:", strategy)
     print("Media source:", MEDIA_SOURCE)
     print("Test mode:", test_mode)
+
 
     # ======================================
     # LOAD PERMANENT HISTORY
@@ -142,8 +230,9 @@ async def main():
 
     print_summary(history)
 
+
     # ======================================
-    # GENERATE UNIQUE QUOTE
+    # GENERATE GROWTH CONTENT
     # ======================================
 
     quote = generate_quote(
@@ -155,16 +244,23 @@ async def main():
     title = quote["title"]
     lines = quote["lines"]
 
+    if not lines:
+
+        raise RuntimeError(
+            "Generated content is empty"
+        )
+
+    print("Quote ID:", quote["id"])
+    print("Content title:", title)
+    print("Script lines:", len(lines))
+
     if kind == "reel":
 
-        title = {
-            "morning": "MORNING MOTIVATION",
-            "afternoon": "KEEP GOING",
-            "evening": "EVENING MOTIVATION",
-            "night": "PEACEFUL NIGHT",
-        }[theme]
+        print("Reel hook:", lines[0])
+        print("Reel CTA:", lines[-1])
 
-    print("Quote generated:", quote["id"])
+    print("GROWTH CONTENT GENERATED")
+
 
     # ======================================
     # GENERATE PHOTO
@@ -172,7 +268,7 @@ async def main():
 
     if kind == "photo":
 
-        print("Generating photo...")
+        print("Generating growth photo...")
 
         media = download_media(
             theme,
@@ -180,6 +276,8 @@ async def main():
             WORK / "background.jpg",
             get_used_ids(history, "photos")
         )
+
+        validate_file(media["path"])
 
         destination = (
             OUTPUT / f"post_{number}.png"
@@ -193,6 +291,8 @@ async def main():
             lines
         )
 
+        validate_file(destination)
+
         mark_used(
             history,
             "photos",
@@ -201,15 +301,16 @@ async def main():
             media["source"]
         )
 
-        print("PHOTO GENERATION SUCCESS")
+        print("GROWTH PHOTO SUCCESS")
+
 
     # ======================================
-    # GENERATE ANIMATED REEL
+    # GENERATE GROWTH REEL
     # ======================================
 
     else:
 
-        print("Generating reel...")
+        print("Generating growth reel...")
 
         media = download_media(
             theme,
@@ -218,42 +319,73 @@ async def main():
             get_used_ids(history, "videos")
         )
 
-        # Generate Hindi voiceover
+        validate_file(media["path"])
+
+
+        # ==================================
+        # GENERATE HINDI VOICEOVER
+        # ==================================
 
         voice = WORK / "voice.mp3"
 
+        voice.unlink(missing_ok=True)
+
+        script = " ".join(lines)
+
         await create_voice(
-            " ".join(lines),
+            script,
             voice
         )
 
-        if (
-            not voice.is_file()
-            or voice.stat().st_size == 0
-        ):
-
-            raise RuntimeError(
-                "Voice generation failed"
-            )
+        validate_file(voice)
 
         print("HINDI VOICE SUCCESS")
 
-        # Calculate reel duration
+
+        # ==================================
+        # CALCULATE REEL DURATION
+        # ==================================
+
+        voice_duration = get_duration(voice)
 
         duration = max(
-            20.0,
-            get_duration(voice) + 2.5
+            MIN_DURATION,
+            voice_duration + 2.5
         )
 
-        print("Reel duration:", duration)
+        print(
+            "Voice duration:",
+            round(voice_duration, 2)
+        )
 
-        # Generate original music
+        print(
+            "Growth reel duration:",
+            round(duration, 2)
+        )
+
+        if duration > 45:
+
+            print(
+                "WARNING: Reel exceeds "
+                "45 seconds"
+            )
+
+
+        # ==================================
+        # GENERATE BACKGROUND MUSIC
+        # ==================================
+
+        music_path = WORK / "music.wav"
+
+        music_path.unlink(missing_ok=True)
 
         music = generate_music(
             theme,
-            WORK / "music.wav",
+            music_path,
             duration
         )
+
+        validate_file(music)
 
         music_id = file_hash(music)
 
@@ -267,7 +399,10 @@ async def main():
 
         print("BACKGROUND MUSIC SUCCESS")
 
-        # Create final reel
+
+        # ==================================
+        # CREATE FINAL GROWTH REEL
+        # ==================================
 
         destination = (
             OUTPUT / f"reel_{number}.mp4"
@@ -282,6 +417,26 @@ async def main():
             title,
             lines
         )
+
+        validate_file(destination)
+
+        # Full video stream, audio stream,
+        # resolution and duration validation
+        # is performed inside create_reel().
+
+        actual_duration = get_duration(
+            destination
+        )
+
+        print(
+            "Final reel duration:",
+            round(actual_duration, 2)
+        )
+
+
+        # ==================================
+        # UPDATE MEDIA HISTORY
+        # ==================================
 
         mark_used(
             history,
@@ -298,19 +453,17 @@ async def main():
             theme
         )
 
-        print("REEL GENERATION SUCCESS")
+        print("GROWTH REEL SUCCESS")
+
 
     # ======================================
-    # GENERATE CAPTION
+    # GENERATE GROWTH CAPTION
     # ======================================
 
-    caption = quote["caption"].replace(
-        quote["title"],
-        title,
-        1
+    caption = generate_growth_caption(
+        quote,
+        media
     )
-
-    caption += generate_media_credit(media)
 
     caption_file = (
         OUTPUT / f"caption_{number}.txt"
@@ -328,38 +481,18 @@ async def main():
         theme
     )
 
-    print("CAPTION GENERATION SUCCESS")
+    print("GROWTH CAPTION SUCCESS")
+
 
     # ======================================
-    # VALIDATE GENERATED FILES
+    # FINAL FILE VALIDATION
     # ======================================
 
-    for path in (
-        destination,
-        caption_file
-    ):
-
-        if not path.is_file():
-
-            raise RuntimeError(
-                f"Missing file: {path}"
-            )
-
-        if path.stat().st_size == 0:
-
-            raise RuntimeError(
-                f"Empty file: {path}"
-            )
-
-        print(
-            "Verified:",
-            path,
-            "Size:",
-            path.stat().st_size,
-            "bytes"
-        )
+    validate_file(destination)
+    validate_file(caption_file)
 
     print("ALL GENERATED FILES VERIFIED")
+
 
     # ======================================
     # SAVE CONTENT HISTORY
@@ -368,7 +501,7 @@ async def main():
     if test_mode:
 
         print("TEST MODE: History unchanged")
-        print("No Facebook posting")
+        print("TEST MODE: Content generation only")
 
     else:
 
@@ -378,28 +511,44 @@ async def main():
 
     print_summary(history)
 
+
     # ======================================
-    # FINAL REPORT
+    # FINAL GROWTH REPORT
     # ======================================
 
-    print("=" * 45)
-    print("CONTENT GENERATED SUCCESSFULLY")
-    print("=" * 45)
+    print("=" * 50)
+    print("GROWTH CONTENT GENERATED SUCCESSFULLY")
+    print("=" * 50)
 
+    print("Agent version:", AGENT_VERSION)
+    print("Page:", PAGE_NAME)
     print("Slot:", slot)
     print("Theme:", theme)
     print("Content type:", kind)
+    print("Content title:", title)
+    print("Growth strategy:", strategy)
     print("Media source:", MEDIA_SOURCE)
     print("Provider:", media.get("provider"))
     print("File:", destination)
     print("Caption:", caption_file)
     print("Test mode:", test_mode)
 
+    if kind == "reel":
+
+        print("Resolution: 1080 x 1920")
+        print("Hindi voiceover: Available")
+        print("Background music: Available")
+        print("Follow CTA: Available")
+        print(
+            "Duration:",
+            round(actual_duration, 2)
+        )
+
     if MEDIA_SOURCE == "local":
 
         print("Pixabay API not used")
 
-    print("=" * 45)
+    print("=" * 50)
 
 
 if __name__ == "__main__":
