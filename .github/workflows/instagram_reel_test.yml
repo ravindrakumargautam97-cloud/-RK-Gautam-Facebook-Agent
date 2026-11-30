@@ -34,7 +34,7 @@ jobs:
         env:
           POST_SLOT: "10:00"
           TEST_MODE: "true"
-          MEDIA_SOURCE: pixabay
+         MEDIA_SOURCE: local
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
