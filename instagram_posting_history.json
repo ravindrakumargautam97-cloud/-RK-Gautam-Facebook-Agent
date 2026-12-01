@@ -5,8 +5,10 @@
     "slot": "08:00",
     "type": "photo",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "46561663472",
-    "updated_at": "2026-12-01T08:01:42.244857+05:30"
+    "updated_at": "2026-12-01T08:02:25.660498+05:30",
+    "instagram_id": "18012942950782208",
+    "container_id": "18045247898845925"
   }
 }
