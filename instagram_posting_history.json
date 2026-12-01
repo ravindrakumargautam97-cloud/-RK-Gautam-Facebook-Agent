@@ -1,2 +1,12 @@
-
-{}
+{
+  "2026-12-01_08-00": {
+    "platform": "instagram",
+    "date": "2026-12-01",
+    "slot": "08:00",
+    "type": "photo",
+    "number": 1,
+    "status": "reserved",
+    "github_run_id": "46561663472",
+    "updated_at": "2026-12-01T08:01:42.244857+05:30"
+  }
+}
