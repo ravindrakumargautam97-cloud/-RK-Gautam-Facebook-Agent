@@ -694,8 +694,9 @@
     "slot": "10:00",
     "type": "reel",
     "number": 1,
-    "status": "reserved",
+    "status": "submitted",
     "github_run_id": "47035841714",
-    "updated_at": "2026-12-03T10:02:28.824328+05:30"
+    "updated_at": "2026-12-03T10:02:37.029412+05:30",
+    "facebook_id": "1144010931958861"
   }
 }
