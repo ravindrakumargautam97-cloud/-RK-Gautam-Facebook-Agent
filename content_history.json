@@ -311,6 +311,11 @@
       "theme": "night",
       "source": "assets/backgrounds/emotional.jpg",
       "used_at": "2026-12-03T21:02:22.618773+05:30"
+    },
+    "local:video:2026-12-04:morning:8a0fb7c3dacff42a": {
+      "theme": "morning",
+      "source": "assets/backgrounds/morning.jpg",
+      "used_at": "2026-12-04T10:02:14.601187+05:30"
     }
   },
   "quotes": {
@@ -623,6 +628,11 @@
       "theme": "morning",
       "source": "",
       "used_at": "2026-12-04T08:01:30.279097+05:30"
+    },
+    "5dfc6224def6a6b04916eafb91fb70fda0357cd79a989976666b19ea1c849ed2": {
+      "theme": "morning",
+      "source": "",
+      "used_at": "2026-12-04T10:02:14.601375+05:30"
     }
   },
   "music": {
@@ -780,6 +790,11 @@
       "theme": "night",
       "source": "",
       "used_at": "2026-12-03T21:02:22.618795+05:30"
+    },
+    "ac7d5625fa80e0496d7b0f53892e6f89626bb73d708cab8f0512fa9dcb194f6b": {
+      "theme": "morning",
+      "source": "",
+      "used_at": "2026-12-04T10:02:14.601205+05:30"
     }
   }
 }
