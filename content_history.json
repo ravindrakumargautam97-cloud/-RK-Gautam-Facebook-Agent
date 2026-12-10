@@ -274,6 +274,11 @@
       "theme": "morning",
       "source": "assets/backgrounds/morning.jpg",
       "used_at": "2026-12-10T08:01:24.818128+05:30"
+    },
+    "local:photo:2026-12-10:afternoon:5e71504402dec34b": {
+      "theme": "afternoon",
+      "source": "assets/backgrounds/travel.jpg",
+      "used_at": "2026-12-10T12:01:30.986595+05:30"
     }
   },
   "videos": {
@@ -1113,6 +1118,11 @@
       "theme": "morning",
       "source": "",
       "used_at": "2026-12-10T10:02:14.868692+05:30"
+    },
+    "b5ae8c88e926c1ded75be768277b261041ff74313f0c22101347794ad50d71b6": {
+      "theme": "afternoon",
+      "source": "",
+      "used_at": "2026-12-10T12:01:30.986743+05:30"
     }
   },
   "music": {
