@@ -269,6 +269,11 @@
       "theme": "night",
       "source": "assets/backgrounds/emotional.jpg",
       "used_at": "2026-12-09T19:31:46.113003+05:30"
+    },
+    "local:photo:2026-12-10:morning:8a0fb7c3dacff42a": {
+      "theme": "morning",
+      "source": "assets/backgrounds/morning.jpg",
+      "used_at": "2026-12-10T08:01:24.818128+05:30"
     }
   },
   "videos": {
@@ -1093,6 +1098,11 @@
       "theme": "night",
       "source": "",
       "used_at": "2026-12-09T21:05:26.417095+05:30"
+    },
+    "5cf0cb321ea765acef9692c772be39dedda5e9bd6b0a152ea1fbb82041c16138": {
+      "theme": "morning",
+      "source": "",
+      "used_at": "2026-12-10T08:01:24.818270+05:30"
     }
   },
   "music": {
