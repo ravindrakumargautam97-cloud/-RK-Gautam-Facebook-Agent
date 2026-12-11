@@ -1022,5 +1022,15 @@
     "status": "needs_review",
     "github_run_id": "48783094086",
     "updated_at": "2026-12-11T18:03:15.244869+05:30"
+  },
+  "2026-12-11_19-30": {
+    "platform": "instagram",
+    "date": "2026-12-11",
+    "slot": "19:30",
+    "type": "photo",
+    "number": 4,
+    "status": "reserved",
+    "github_run_id": "48797873037",
+    "updated_at": "2026-12-11T19:31:59.824834+05:30"
   }
 }
