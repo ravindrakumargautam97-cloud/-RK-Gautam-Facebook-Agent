@@ -1007,8 +1007,10 @@
     "slot": "16:00",
     "type": "photo",
     "number": 3,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "48764394734",
-    "updated_at": "2026-12-11T16:01:50.709555+05:30"
+    "updated_at": "2026-12-11T16:02:03.687998+05:30",
+    "instagram_id": "18654220192029494",
+    "container_id": "18046360583845925"
   }
 }
