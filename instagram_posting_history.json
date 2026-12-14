@@ -1258,5 +1258,15 @@
     "status": "needs_review",
     "github_run_id": "49212851384",
     "updated_at": "2026-12-14T10:06:26.807636+05:30"
+  },
+  "2026-12-14_12-00": {
+    "platform": "instagram",
+    "date": "2026-12-14",
+    "slot": "12:00",
+    "type": "photo",
+    "number": 2,
+    "status": "reserved",
+    "github_run_id": "49227623605",
+    "updated_at": "2026-12-14T12:02:05.383116+05:30"
   }
 }
