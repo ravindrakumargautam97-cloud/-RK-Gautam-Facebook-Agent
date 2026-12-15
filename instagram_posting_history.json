@@ -1330,5 +1330,15 @@
     "updated_at": "2026-12-14T21:03:31.785399+05:30",
     "instagram_id": "17927582478223494",
     "container_id": "18046827755845925"
+  },
+  "2026-12-15_08-00": {
+    "platform": "instagram",
+    "date": "2026-12-15",
+    "slot": "08:00",
+    "type": "photo",
+    "number": 1,
+    "status": "reserved",
+    "github_run_id": "49447386103",
+    "updated_at": "2026-12-15T08:01:45.423304+05:30"
   }
 }
