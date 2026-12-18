@@ -1623,8 +1623,10 @@
     "slot": "08:00",
     "type": "photo",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50209995033",
-    "updated_at": "2026-12-18T08:01:43.998450+05:30"
+    "updated_at": "2026-12-18T08:02:02.028262+05:30",
+    "instagram_id": "17930401821201890",
+    "container_id": "18047295416845925"
   }
 }
