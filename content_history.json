@@ -881,6 +881,11 @@
       "theme": "morning",
       "source": "assets/backgrounds/morning.jpg",
       "used_at": "2026-12-18T10:02:19.758328+05:30"
+    },
+    "local:video:2026-12-18:afternoon:5e71504402dec34b": {
+      "theme": "afternoon",
+      "source": "assets/backgrounds/travel.jpg",
+      "used_at": "2026-12-18T14:02:00.164370+05:30"
     }
   },
   "quotes": {
@@ -1763,6 +1768,11 @@
       "theme": "afternoon",
       "source": "",
       "used_at": "2026-12-18T12:01:37.653067+05:30"
+    },
+    "42b60d2a6bbfb31e9c800f9e541c1838a8818e329f9e0ee8b5b5b280d08f75d4": {
+      "theme": "afternoon",
+      "source": "",
+      "used_at": "2026-12-18T14:02:00.164583+05:30"
     }
   },
   "music": {
@@ -2205,6 +2215,11 @@
       "theme": "morning",
       "source": "",
       "used_at": "2026-12-18T10:02:19.758348+05:30"
+    },
+    "34f48e97aa86f3016d149c06238f9c20671030a7bb981552e96d282a73f6267e": {
+      "theme": "afternoon",
+      "source": "",
+      "used_at": "2026-12-18T14:02:00.164392+05:30"
     }
   }
 }
