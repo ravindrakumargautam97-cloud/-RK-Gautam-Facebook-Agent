@@ -2003,8 +2003,9 @@
     "slot": "16:00",
     "type": "photo",
     "number": 3,
-    "status": "reserved",
+    "status": "submitted",
     "github_run_id": "50476563965",
-    "updated_at": "2026-12-19T16:01:41.151262+05:30"
+    "updated_at": "2026-12-19T16:01:47.133019+05:30",
+    "facebook_id": "122118422541548834"
   }
 }
