@@ -1813,8 +1813,10 @@
     "slot": "08:00",
     "type": "photo",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50570740877",
-    "updated_at": "2026-12-20T08:01:42.055825+05:30"
+    "updated_at": "2026-12-20T08:02:28.017162+05:30",
+    "instagram_id": "18164228020510599",
+    "container_id": "18047616986845925"
   }
 }
