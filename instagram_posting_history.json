@@ -1902,5 +1902,15 @@
     "updated_at": "2026-12-20T21:03:23.886799+05:30",
     "instagram_id": "18143275201637959",
     "container_id": "18047676941845925"
+  },
+  "2026-12-21_08-00": {
+    "platform": "instagram",
+    "date": "2026-12-21",
+    "slot": "08:00",
+    "type": "photo",
+    "number": 1,
+    "status": "reserved",
+    "github_run_id": "50714796145",
+    "updated_at": "2026-12-21T08:01:52.094075+05:30"
   }
 }
