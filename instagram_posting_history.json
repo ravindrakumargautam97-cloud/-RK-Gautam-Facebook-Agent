@@ -1957,8 +1957,10 @@
     "slot": "16:00",
     "type": "photo",
     "number": 3,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50780936568",
-    "updated_at": "2026-12-21T16:02:11.214035+05:30"
+    "updated_at": "2026-12-21T16:02:25.204970+05:30",
+    "instagram_id": "18176772187406942",
+    "container_id": "18047760029845925"
   }
 }
