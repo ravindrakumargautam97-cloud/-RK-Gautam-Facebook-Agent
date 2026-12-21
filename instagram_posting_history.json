@@ -1933,8 +1933,10 @@
     "slot": "12:00",
     "type": "photo",
     "number": 2,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50743546165",
-    "updated_at": "2026-12-21T12:01:41.986534+05:30"
+    "updated_at": "2026-12-21T12:02:25.020752+05:30",
+    "instagram_id": "18141514249749855",
+    "container_id": "18047741858845925"
   }
 }
