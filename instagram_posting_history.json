@@ -1969,8 +1969,10 @@
     "slot": "18:00",
     "type": "reel",
     "number": 3,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50801134232",
-    "updated_at": "2026-12-21T18:02:33.044033+05:30"
+    "updated_at": "2026-12-21T18:03:21.304965+05:30",
+    "instagram_id": "18473302300190768",
+    "container_id": "18047769911845925"
   }
 }
