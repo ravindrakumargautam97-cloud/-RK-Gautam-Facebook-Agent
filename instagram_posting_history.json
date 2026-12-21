@@ -1909,8 +1909,10 @@
     "slot": "08:00",
     "type": "photo",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50714796145",
-    "updated_at": "2026-12-21T08:01:52.094075+05:30"
+    "updated_at": "2026-12-21T08:02:35.296338+05:30",
+    "instagram_id": "18120793814011122",
+    "container_id": "18047723183845925"
   }
 }
