@@ -2027,8 +2027,10 @@
     "slot": "12:00",
     "type": "photo",
     "number": 2,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50990973235",
-    "updated_at": "2026-12-22T12:01:48.610994+05:30"
+    "updated_at": "2026-12-22T12:02:01.889392+05:30",
+    "instagram_id": "18131940971484375",
+    "container_id": "18047846657845925"
   }
 }
