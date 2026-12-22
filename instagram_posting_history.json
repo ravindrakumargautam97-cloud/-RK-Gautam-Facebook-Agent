@@ -2003,8 +2003,10 @@
     "slot": "08:00",
     "type": "photo",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "50954658765",
-    "updated_at": "2026-12-22T08:01:41.556066+05:30"
+    "updated_at": "2026-12-22T08:02:25.273157+05:30",
+    "instagram_id": "18183484747445344",
+    "container_id": "18047830784845925"
   }
 }
