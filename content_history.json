@@ -539,6 +539,11 @@
       "theme": "afternoon",
       "source": "assets/backgrounds/travel.jpg",
       "used_at": "2026-12-23T12:01:50.659486+05:30"
+    },
+    "local:photo:2026-12-23:evening:8321e7481ca5199d": {
+      "theme": "evening",
+      "source": "assets/backgrounds/motivation.jpg",
+      "used_at": "2026-12-23T16:01:38.854621+05:30"
     }
   },
   "videos": {
@@ -2173,6 +2178,11 @@
       "theme": "afternoon",
       "source": "",
       "used_at": "2026-12-23T14:06:58.712195+05:30"
+    },
+    "7a3cf6ddda3607a819491508682278bc512daf313b6c9097418056ac5686e072": {
+      "theme": "evening",
+      "source": "",
+      "used_at": "2026-12-23T16:01:38.854754+05:30"
     }
   },
   "music": {
