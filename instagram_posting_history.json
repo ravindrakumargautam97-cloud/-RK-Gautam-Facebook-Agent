@@ -2248,5 +2248,15 @@
     "updated_at": "2026-12-24T16:03:04.408104+05:30",
     "instagram_id": "18115805267266718",
     "container_id": "18048086693845925"
+  },
+  "2026-12-24_18-00": {
+    "platform": "instagram",
+    "date": "2026-12-24",
+    "slot": "18:00",
+    "type": "reel",
+    "number": 3,
+    "status": "reserved",
+    "github_run_id": "51585485862",
+    "updated_at": "2026-12-24T18:03:03.537954+05:30"
   }
 }
