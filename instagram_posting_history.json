@@ -2207,8 +2207,10 @@
     "slot": "10:00",
     "type": "reel",
     "number": 1,
-    "status": "reserved",
+    "status": "published",
     "github_run_id": "51509696053",
-    "updated_at": "2026-12-24T10:02:32.380373+05:30"
+    "updated_at": "2026-12-24T10:03:19.349088+05:30",
+    "instagram_id": "18120965366278173",
+    "container_id": "18048061730845925"
   }
 }
