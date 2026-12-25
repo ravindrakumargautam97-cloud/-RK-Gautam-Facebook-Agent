@@ -584,6 +584,11 @@
       "theme": "evening",
       "source": "assets/backgrounds/motivation.jpg",
       "used_at": "2026-12-25T16:01:41.808144+05:30"
+    },
+    "local:photo:2026-12-25:night:4c0196bb7f04974f": {
+      "theme": "night",
+      "source": "assets/backgrounds/emotional.jpg",
+      "used_at": "2026-12-25T19:31:49.343745+05:30"
     }
   },
   "videos": {
@@ -2353,6 +2358,11 @@
       "theme": "evening",
       "source": "",
       "used_at": "2026-12-25T18:02:10.343344+05:30"
+    },
+    "cb71dfcb72a69adfa4efded334bd74b3c5380e48ad0145cc9e818f7cbb973e3a": {
+      "theme": "night",
+      "source": "",
+      "used_at": "2026-12-25T19:31:49.343887+05:30"
     }
   },
   "music": {
