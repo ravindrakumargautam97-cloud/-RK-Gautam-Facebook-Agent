@@ -2543,8 +2543,9 @@
     "slot": "12:00",
     "type": "photo",
     "number": 2,
-    "status": "reserved",
+    "status": "submitted",
     "github_run_id": "51909546010",
-    "updated_at": "2026-12-26T12:01:46.339816+05:30"
+    "updated_at": "2026-12-26T12:01:51.328998+05:30",
+    "facebook_id": "122120266569548834"
   }
 }
